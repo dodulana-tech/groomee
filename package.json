@@ -20,7 +20,8 @@
     "postinstall": "prisma generate",
     "indexnow": "tsx scripts/indexnow-submit.ts",
     "sync:reference": "tsx scripts/sync-reference-data.ts",
-    "prebuild": "tsx scripts/sync-reference-data.ts"
+    "prices:apply": "tsx scripts/apply-price-research.ts",
+    "prebuild": "tsx scripts/sync-reference-data.ts && tsx scripts/apply-price-research.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
