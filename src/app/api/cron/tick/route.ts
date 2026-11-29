@@ -81,8 +81,18 @@ export async function GET(req: NextRequest) {
     console.error("[cron] review requests failed", err);
   }
 
+  // Demand desk: chats waiting for a reply, quotes not followed up.
+  let demand: unknown = null;
+  try {
+    const { runDemandNudges } = await import("@/lib/demand");
+    demand = await runDemandNudges(now);
+  } catch (err) {
+    console.error("[cron] demand nudges failed", err);
+  }
+
   return NextResponse.json({
     ok: true,
+    demand,
     reviews,
     autoConfirmed: staleCompleted.length,
     savings: savingsTick,

@@ -168,5 +168,7 @@ export const conciergeInputSchema = z.object({
   // Book a pre-assigned pro even when the scheduler says out of hours / clash
   // (ops has agreed the slot with the pro on WhatsApp).
   force: z.boolean().optional(),
+  // Demand-desk enquiry this booking closes (optional; else matched by phone).
+  enquiryId: z.string().max(40).optional().nullable(),
 });
 export type ConciergeInput = z.infer<typeof conciergeInputSchema>;

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/admin", label: "Overview", icon: "📊", exact: true, permission: "dashboard.view" },
+  { href: "/admin/demand", label: "Demand desk", icon: "📥", permission: "bookings.view" },
   { href: "/admin/growth", label: "Growth", icon: "🚀", permission: "analytics.view" },
   { href: "/admin/bookings", label: "Bookings", icon: "📋", permission: "bookings.view" },
   { href: "/admin/bookings/new", label: "New booking", icon: "💬", permission: "bookings.manage" },

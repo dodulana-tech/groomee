@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { whatsappGreeting, whatsappUrl } from "@/lib/whatsapp-channel";
 import { AREAS, serviceBySlug } from "@/lib/seo/content";
 import { FIRST_TOUCH_COOKIE, LAST_TOUCH_COOKIE, decodeTouch } from "@/lib/attribution";
+import { makeRef } from "@/lib/demand";
 
 const BOT_UA = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|slurp/i;
 
@@ -67,34 +68,51 @@ export async function GET(req: NextRequest) {
   const first = decodeTouch(req.cookies.get(FIRST_TOUCH_COOKIE)?.value);
   const last = decodeTouch(req.cookies.get(LAST_TOUCH_COOKIE)?.value);
 
+  const isRecruit = source === "become-a-pro";
+  let ref: string | null = null;
+
   // Link-preview fetchers (incl. WhatsApp's own) would inflate counts.
   if (!BOT_UA.test(req.headers.get("user-agent") ?? "")) {
+    const data = {
+      source,
+      city: city ? citySlug : null,
+      service: service ? serviceSlug : null,
+      area: area ? areaSlug : null,
+      channel: last?.channel ?? first?.channel ?? null,
+      firstChannel: first?.channel ?? null,
+      landingPath: first?.landing || null,
+      channelDetail: (last ?? first)?.detail || null,
+      details: [place && `Area: ${place}`, ...detailLines].filter(Boolean).join(" · ") || null,
+    };
     try {
-      await db.whatsAppClick.create({
-        data: {
-          source,
-          city: city ? citySlug : null,
-          service: service ? serviceSlug : null,
-          area: area ? areaSlug : null,
-          channel: last?.channel ?? first?.channel ?? null,
-          firstChannel: first?.channel ?? null,
-          landingPath: first?.landing || null,
-          channelDetail: (last ?? first)?.detail || null,
-          details: [place && `Area: ${place}`, ...detailLines].filter(Boolean).join(" · ") || null,
-        },
-      });
+      await db.whatsAppClick.create({ data });
     } catch (err) {
       console.error("[wa] click log failed", err);
+    }
+    // Customer taps open an enquiry on the demand desk; the ref rides in
+    // the message so the team can match the chat to it.
+    if (!isRecruit) {
+      for (let attempt = 0; attempt < 3 && !ref; attempt++) {
+        try {
+          ref = (await db.enquiry.create({ data: { ...data, ref: makeRef() }, select: { ref: true } })).ref;
+        } catch (err: any) {
+          if (err?.code !== "P2002") {
+            console.error("[wa] enquiry log failed", err);
+            break;
+          }
+        }
+      }
     }
   }
 
   // Beauty professionals asking to join get their own opener so the team
   // can tell recruits from customers at a glance.
-  const message = source === "become-a-pro"
+  const message = isRecruit
     ? "Hi Groomee! I'm a beauty professional and I'd like to join."
     : [
         whatsappGreeting(city?.name, { serviceName: service?.name, areaName: area?.name ?? place }),
         ...detailLines,
-      ].join("\n");
+        ref && `Ref: ${ref}`,
+      ].filter(Boolean).join("\n");
   return NextResponse.redirect(whatsappUrl(message), 302);
 }

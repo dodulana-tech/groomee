@@ -73,12 +73,14 @@ const CATEGORY_LABEL: Record<string, string> = {
   OTHER: "Other",
 };
 
-export default function ConciergeBookingForm() {
+export type ConciergePrefill = { enquiryId?: string; enquiryRef?: string; phone?: string; name?: string; notes?: string };
+
+export default function ConciergeBookingForm({ prefill = {} }: { prefill?: ConciergePrefill }) {
   const [opts, setOpts] = useState<{ cities: City[]; zones: Zone[]; services: Service[]; pros: Pro[] } | null>(null);
   const [loadError, setLoadError] = useState("");
 
-  const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
+  const [phone, setPhone] = useState(prefill.phone ?? "");
+  const [name, setName] = useState(prefill.name ?? "");
   const [cityId, setCityId] = useState("");
   const [zoneId, setZoneId] = useState("");
   const [address, setAddress] = useState("");
@@ -88,7 +90,7 @@ export default function ConciergeBookingForm() {
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [serviceSearch, setServiceSearch] = useState("");
   const [proId, setProId] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(prefill.notes ?? "");
   const [overrideOn, setOverrideOn] = useState(false);
   const [priceOverride, setPriceOverride] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
@@ -192,6 +194,7 @@ export default function ConciergeBookingForm() {
           priceOverride: overrideNum && overrideNum > 0 ? overrideNum : null,
           overrideReason: overrideOn ? overrideReason : undefined,
           force,
+          enquiryId: prefill.enquiryId || null,
         }),
       });
       const d = await res.json();
