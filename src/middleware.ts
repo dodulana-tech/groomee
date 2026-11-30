@@ -24,6 +24,7 @@ const PUBLIC_EXACT = new Set([
   "/opengraph-image",
   "/464cb6d1b7ad2c38abfd2db9e4014216.txt", // IndexNow key file (Bing, which ChatGPT Search runs on)
   "/BingSiteAuth.xml", // Bing Webmaster Tools ownership file
+  "/google718ca8fd5d1072ca.html", // Google Search Console ownership file
 ]);
 // Prefix-match public paths (these use startsWith)
 const PUBLIC_PREFIX = [
