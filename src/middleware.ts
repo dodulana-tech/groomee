@@ -18,6 +18,7 @@ const PUBLIC_EXACT = new Set([
   "/partner/onboarding",
   "/abuja",
   "/api/wa", // tracked WhatsApp CTA redirect
+  "/api/growth-stats", // totals only; checks GROWTH_STATS_TOKEN itself
   // Crawlers must reach these without a session.
   "/robots.txt",
   "/sitemap.xml",
