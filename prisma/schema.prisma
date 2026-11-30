@@ -1425,3 +1425,68 @@ model BenefitClaim {
   @@index([proId, createdAt])
   @@map("benefit_claims")
 }
+
+// ─── Demand desk ────────────────────────────────────────────────────────────
+// One row per WhatsApp enquiry. Taps on a "Book on WhatsApp" button create a
+// TAPPED row with a short ref ("G-7K2Q") that rides along in the prefilled
+// WhatsApp message; when the chat arrives the team types the ref on the desk
+// and the enquiry moves through the pipeline to a paid booking. Chats that
+// arrive without a ref are logged by hand (source "manual").
+enum EnquiryStage {
+  TAPPED // opened WhatsApp from the site; no chat confirmed yet
+  NEW // chat received, nobody has replied
+  REPLIED // team replied, working out pro/price
+  QUOTED // price sent
+  BOOKED // concierge booking created (payment shown from the booking)
+  LOST
+}
+
+model Enquiry {
+  id            String        @id @default(cuid())
+  ref           String        @unique
+  stage         EnquiryStage  @default(TAPPED)
+  source        String
+  city          String?
+  service       String?
+  area          String?
+  details       String?
+  channel       String?
+  firstChannel  String?
+  landingPath   String?
+  channelDetail String?
+  name          String?
+  phone         String?
+  quotedAmount  Int?
+  lostReason    String?
+  assignedToId  String?
+  bookingId     String?       @unique
+  messagedAt    DateTime?
+  firstReplyAt  DateTime?
+  quotedAt      DateTime?
+  bookedAt      DateTime?
+  closedAt      DateTime?
+  /// Set when the "no reply yet" / "quote not followed up" alert went out
+  replyAlertAt  DateTime?
+  quoteAlertAt  DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  notes         EnquiryNote[]
+
+  @@index([stage, createdAt])
+  @@index([phone])
+  @@index([createdAt])
+  @@map("enquiries")
+}
+
+model EnquiryNote {
+  id        String   @id @default(cuid())
+  enquiryId String
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  adminId   String?
+  kind      String // note | stage | assign | link
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([enquiryId, createdAt])
+  @@map("enquiry_notes")
+}

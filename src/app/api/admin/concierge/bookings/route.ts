@@ -9,6 +9,7 @@ import { CityNotLiveError, requireConciergeCityForZone } from "@/lib/cities";
 import { findConflict, inWorkingHours } from "@/lib/scheduling";
 import { checkContraindications, highestLevel } from "@/lib/health";
 import { logAdminAction } from "@/lib/admin-audit";
+import { linkEnquiryToBooking } from "@/lib/demand";
 import { sendMessage } from "@/lib/whatsapp";
 import {
   conciergeInputSchema,
@@ -184,6 +185,14 @@ export async function POST(req: NextRequest) {
         proId: input.proId ?? null,
         forced: !!input.force,
       },
+    });
+
+    await linkEnquiryToBooking({
+      enquiryId: input.enquiryId,
+      phone,
+      bookingId: booking.id,
+      adminId: session!.userId,
+      reference,
     });
 
     // Pay link. If Paystack is down the booking still exists; ops can retry
