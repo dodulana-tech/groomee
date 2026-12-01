@@ -723,10 +723,14 @@ model WhatsAppClick {
   channelDetail String?
   /// Request details from the /book form (when, people, note), if any
   details       String?
+  /// Daily-salted hash of IP + user agent: dedupes repeat taps and caps
+  /// floods without storing who the visitor is.
+  visitorHash   String?
   createdAt     DateTime @default(now())
 
   @@index([createdAt])
   @@index([channel, createdAt])
+  @@index([visitorHash, createdAt])
   @@map("whatsapp_clicks")
 }
 
@@ -1468,6 +1472,8 @@ model Enquiry {
   /// Set when the "no reply yet" / "quote not followed up" alert went out
   replyAlertAt  DateTime?
   quoteAlertAt  DateTime?
+  /// Same hash as the tap that opened it (lib/tap-filter); dedupes repeats.
+  visitorHash   String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   notes         EnquiryNote[]
