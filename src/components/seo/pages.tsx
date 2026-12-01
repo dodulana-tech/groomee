@@ -29,6 +29,10 @@ import {
 } from "./blocks";
 
 import { serviceRating } from "@/lib/reviews";
+import { GUIDES } from "@/lib/seo/guides";
+import { OCCASIONS } from "@/lib/seo/occasions";
+import { LOCAL_SERVICES, isLocalCombo, localAngle, localAreas, localCombo, localFaqs } from "@/lib/seo/local";
+import { serviceBySlug } from "@/lib/seo/content";
 
 const BUSINESS_ID = `${SITE_URL}/#business`;
 
@@ -103,7 +107,7 @@ function AreaChips({ city, areas, service }: { city: CitySlug; areas: SeoArea[];
       {areas.map((a) => (
         <Link
           key={a.slug}
-          href={`/${city}/${a.slug}`}
+          href={service && isLocalCombo(a.slug, service.slug) ? `/${city}/${a.slug}/${service.slug}` : `/${city}/${a.slug}`}
           className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
           title={service ? `${service.name} in ${a.name}` : `Beauty at home in ${a.name}`}
         >
@@ -380,6 +384,23 @@ export async function AreaPage({ area }: { area: SeoArea }) {
               </div>
             ))}
           </div>
+          {area.local && (
+            <div className="mt-8">
+              <h3 className="font-bold text-gray-900">Popular at home in {area.name}</h3>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {LOCAL_SERVICES.map((slug) => serviceBySlug(slug)!).map((s) => (
+                  <Link
+                    key={s.slug}
+                    href={`/${city}/${area.slug}/${s.slug}`}
+                    className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+                  >
+                    {s.name} in {area.name}
+                  </Link>
+                ))}
+              </div>
+              <p className="mt-4 text-sm text-gray-600">{area.local.setting} {area.local.access}</p>
+            </div>
+          )}
           {area.nearby.length > 0 && (
             <p className="mt-8 text-sm text-gray-600">
               Also covering: {area.nearby.join(", ")} and nearby streets.
@@ -455,6 +476,22 @@ export async function CityHub({ city }: { city: CitySlug }) {
           </div>
           <h2 className="mt-12 font-display text-2xl font-black text-gray-950">Areas we cover</h2>
           <AreaChips city={city} areas={areasIn(city)} />
+          {!COMING_SOON[city] && (
+            <>
+              <h2 className="mt-12 font-display text-2xl font-black text-gray-950">Getting ready for something?</h2>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {OCCASIONS.map((o) => (
+                  <Link
+                    key={o.slug}
+                    href={`/${city}/for/${o.slug}`}
+                    className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+                  >
+                    {o.name}
+                  </Link>
+                ))}
+              </div>
+            </>
+          )}
           <p className="mt-6 text-sm text-gray-600">
             See every price in one place on our <Link href="/prices" className="font-semibold underline">price list</Link>, or read the{" "}
             <Link href="/faq" className="font-semibold underline">FAQ</Link>.
@@ -464,6 +501,188 @@ export async function CityHub({ city }: { city: CitySlug }) {
 
       <HowItWorks />
       <Faqs faqs={COMMON_FAQS} />
+      <WhatsAppFab href={waHref} />
+      <PageFooter />
+    </>
+  );
+}
+
+// ─── SERVICE IN AN AREA ──────────────────────────────────────────────────────
+
+export function serviceAreaMetadata(areaSlug: string, serviceSlug: string): Metadata {
+  const c = localCombo(areaSlug, serviceSlug);
+  if (!c) return {};
+  const url = `${SITE_URL}/abuja/${c.area.slug}/${c.service.slug}`;
+  const title = `${c.title} | Groomee`;
+  const description = `Vetted ${c.who}s who come to your home in ${c.area.name}, Abuja. See home-service prices, what's included and book on WhatsApp in minutes.`;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, type: "website" },
+  };
+}
+
+export async function ServiceInAreaPage({ areaSlug, serviceSlug }: { areaSlug: string; serviceSlug: string }) {
+  const c = localCombo(areaSlug, serviceSlug)!;
+  const { area, service, who } = c;
+  const city: CitySlug = "abuja";
+  const cityName = CITY_NAME[city];
+  const [prices, rating] = await Promise.all([getPrices(), serviceRating(service.slug)]);
+  const price = prices[service.slug];
+  const from = fromPrice(price);
+  const url = `${SITE_URL}/${city}/${area.slug}/${service.slug}`;
+  const waHref = trackedWhatsAppHref(`local-${area.slug}-${service.slug}`, city, { service: service.slug, area: area.slug });
+  const faqs = localFaqs(area, service, who, from);
+  const otherAreas = localAreas().filter((a) => a.slug !== area.slug);
+  const otherServices = LOCAL_SERVICES.filter((s) => s !== service.slug).map((s) => serviceBySlug(s)!);
+  const guide = GUIDES.find((g) => g.services.includes(service.slug));
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: c.title,
+    serviceType: service.name,
+    description: `${service.intro} Home service in ${area.name}, ${cityName}.`,
+    url,
+    provider: { "@id": BUSINESS_ID },
+    areaServed: [area.name, ...area.nearby].map((n) => ({ "@type": "Place", name: `${n}, ${cityName}` })),
+    offers: { "@type": "AggregateOffer", priceCurrency: "NGN", lowPrice: price.min, highPrice: price.max },
+    ...(rating
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating.average, reviewCount: rating.count, bestRating: 5 } }
+      : {}),
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <Hero
+        eyebrow={`Groomee · ${area.name}, ${cityName}`}
+        title={c.title}
+        lead={`A vetted ${who} comes to your home in ${area.name}. ${from}, trip included; your pro confirms the price before setting off.`}
+        crumbs={[
+          { name: "Home", href: "/" },
+          { name: cityName, href: `/${city}` },
+          { name: area.name, href: `/${city}/${area.slug}` },
+          { name: service.name, href: `/${city}/${area.slug}/${service.slug}` },
+        ]}
+        waHref={waHref}
+        waLabel={`Book in ${area.name} on WhatsApp`}
+      />
+
+      <section className="bg-white px-4 py-12">
+        <div className="container grid max-w-4xl gap-6 sm:grid-cols-3">
+          <div className="rounded-2xl border border-gray-200 bg-white/80 p-5 backdrop-blur">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Price at your home</p>
+            <p className="mt-1 font-mono text-lg font-bold text-gray-900">{from}</p>
+            <p className="mt-1 text-xs text-gray-500">Trip to {area.name} included</p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 bg-white/80 p-5 backdrop-blur">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Time</p>
+            <p className="mt-1 text-lg font-bold text-gray-900">About {duration(price.mins)}</p>
+            <p className="mt-1 text-xs text-gray-500">Varies with the style</p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 bg-white/80 p-5 backdrop-blur">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Covering</p>
+            <p className="mt-1 text-lg font-bold text-gray-900">{area.name}</p>
+            <p className="mt-1 text-xs text-gray-500">{area.nearby.join(", ")}</p>
+          </div>
+        </div>
+
+        <div className="container mt-10 max-w-3xl">
+          <h2 className="font-display text-xl font-black text-gray-950">
+            {service.name} at home in {area.name}
+          </h2>
+          <p className="mt-3 text-base leading-relaxed text-gray-700">{localAngle(area, service, who)}</p>
+          <p className="mt-3 text-base leading-relaxed text-gray-700">{service.intro}</p>
+          <div className="mt-6 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/5 p-5">
+            <h3 className="font-bold text-gray-900">Booking in {area.name}</h3>
+            <p className="mt-2 text-sm text-gray-700">{area.local.access}</p>
+            <p className="mt-2 text-sm text-gray-600">
+              Near {area.local.landmarks.join(", ")}.
+            </p>
+          </div>
+        </div>
+
+        <div className="container mt-10 grid max-w-4xl gap-8 sm:grid-cols-2">
+          <div>
+            <h2 className="font-display text-xl font-black text-gray-950">What&apos;s included</h2>
+            <ul className="mt-3 space-y-2 text-sm text-gray-700">
+              {service.included.map((i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="text-[#25D366]">✓</span>
+                  {i}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {service.prep.length > 0 && (
+            <div>
+              <h2 className="font-display text-xl font-black text-gray-950">Before your pro arrives</h2>
+              <ul className="mt-3 space-y-2 text-sm text-gray-700">
+                {service.prep.map((i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="text-gray-400">•</span>
+                    {i}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        {guide && (
+          <div className="container mt-8 max-w-4xl">
+            <Link href={`/guides/${guide.slug}`} className="text-sm font-semibold text-[#014342] underline">
+              {guide.question} Read the price guide →
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <HowItWorks />
+      <Faqs faqs={faqs} title={`${service.name} in ${area.name}: questions people ask`} />
+
+      <section className="bg-gray-50 px-4 py-12">
+        <div className="container max-w-4xl">
+          <h2 className="font-display text-xl font-black text-gray-950">{service.name} in other parts of {cityName}</h2>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {otherAreas.map((a) => (
+              <Link
+                key={a.slug}
+                href={`/${city}/${a.slug}/${service.slug}`}
+                className="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+              >
+                {a.name}
+              </Link>
+            ))}
+          </div>
+          <h2 className="mt-10 font-display text-xl font-black text-gray-950">More at home in {area.name}</h2>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {otherServices.map((s) => (
+              <Link
+                key={s.slug}
+                href={`/${city}/${area.slug}/${s.slug}`}
+                className="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+              >
+                {s.name}
+              </Link>
+            ))}
+            <Link href={`/${city}/${area.slug}`} className="rounded-full px-4 py-2 text-sm font-semibold text-[#014342] underline">
+              All services in {area.name}
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-gray-950 px-4 py-12 text-center">
+        <h2 className="font-display text-2xl font-black text-white">
+          {service.name} in {area.name}, today or this weekend?
+        </h2>
+        <div className="mt-6">
+          <WhatsAppButton href={waHref}>Message us on WhatsApp</WhatsAppButton>
+        </div>
+      </section>
+
       <WhatsAppFab href={waHref} />
       <PageFooter />
     </>

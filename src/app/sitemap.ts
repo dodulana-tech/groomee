@@ -3,6 +3,8 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { AREAS, SERVICES } from "@/lib/seo/content";
 import { GUIDES } from "@/lib/seo/guides";
+import { OCCASIONS } from "@/lib/seo/occasions";
+import { localCombos } from "@/lib/seo/local";
 import { isWhatsAppMode } from "@/lib/booking-mode";
 
 export const revalidate = 3600;
@@ -35,6 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...AREAS.map((a) => page(`/${a.city}/${a.slug}`, a.city === "abuja" ? 0.8 : 0.55)),
     page("/guides", 0.8),
     ...GUIDES.map((g) => page(`/guides/${g.slug}`, 0.85)),
+    ...localCombos().map((c) => page(`/abuja/${c.area}/${c.service}`, 0.8)),
+    ...OCCASIONS.map((o) => page(`/abuja/for/${o.slug}`, 0.8)),
   ];
 
   // Dynamic pro profile pages

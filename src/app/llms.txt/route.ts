@@ -4,6 +4,8 @@ import { AREAS, CITY_NAME, SERVICES } from "@/lib/seo/content";
 import { getPrices } from "@/components/seo/blocks";
 import { formatNaira } from "@/lib/utils";
 import { GUIDES } from "@/lib/seo/guides";
+import { OCCASIONS } from "@/lib/seo/occasions";
+import { LOCAL_SERVICES, localAreas } from "@/lib/seo/local";
 
 export const revalidate = 3600;
 
@@ -42,6 +44,14 @@ ${SERVICES.map((s) => `- [${s.name}](${SITE_URL}/abuja/${s.slug}): from ${format
 ## Price guides (answer-first)
 
 ${GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.description}`).join("\n")}
+
+## Occasions in Abuja
+
+${OCCASIONS.map((o) => `- [${o.title}](${SITE_URL}/abuja/for/${o.slug}): ${o.description}`).join("\n")}
+
+## Popular services by neighbourhood (Abuja)
+
+${localAreas().map((a) => `- ${a.name}: ${LOCAL_SERVICES.map((s) => `[${SERVICES.find((x) => x.slug === s)!.name}](${SITE_URL}/abuja/${a.slug}/${s})`).join(", ")}`).join("\n")}
 
 ## How to quote these prices accurately
 

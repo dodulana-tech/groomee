@@ -21,6 +21,9 @@ function sourceLabel(src: string): string {
   if (src.startsWith("svc-")) return "Service pages";
   if (src.startsWith("area-")) return "Area pages";
   if (src.startsWith("city-") || src === "abuja-page") return "City pages";
+  if (src.startsWith("local-")) return "Service-in-area pages";
+  if (src.startsWith("occasion-")) return "Occasion pages";
+  if (src.startsWith("guide-")) return "Price guides";
   const named: Record<string, string> = {
     "home-fab": "Homepage",
     footer: "Footer (any page)",
