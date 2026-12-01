@@ -7,6 +7,10 @@ import { trackedWhatsAppHref } from "@/lib/whatsapp-channel";
 import CityWaitlist from "@/components/customer/CityWaitlist";
 import Footer from "@/components/customer/Footer";
 import { SITE_URL } from "@/lib/site";
+import Link from "next/link";
+import { SERVICES } from "@/lib/seo/content";
+import { localAreas } from "@/lib/seo/local";
+import { OCCASIONS } from "@/lib/seo/occasions";
 
 export const revalidate = 300;
 
@@ -103,23 +107,49 @@ export default async function AbujaPage() {
         </div>
       </section>
 
-      {areas.length > 0 && (
-        <section className="bg-white px-4 py-12">
-          <div className="container max-w-4xl">
-            <h2 className="font-display text-2xl font-black text-gray-950">Areas we cover in Abuja</h2>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {areas.map((a) => (
-                <span
-                  key={a}
-                  className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700"
-                >
-                  {a}
-                </span>
-              ))}
-            </div>
+      <section className="bg-white px-4 py-12">
+        <div className="container max-w-4xl">
+          <h2 className="font-display text-2xl font-black text-gray-950">Areas we cover in Abuja</h2>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {localAreas().map((a) => (
+              <Link
+                key={a.slug}
+                href={`/abuja/${a.slug}`}
+                className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+              >
+                {a.name}
+              </Link>
+            ))}
           </div>
-        </section>
-      )}
+          <h2 className="mt-10 font-display text-xl font-black text-gray-950">Getting ready for something?</h2>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {OCCASIONS.map((o) => (
+              <Link
+                key={o.slug}
+                href={`/abuja/for/${o.slug}`}
+                className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+              >
+                {o.name}
+              </Link>
+            ))}
+          </div>
+          <h2 className="mt-10 font-display text-xl font-black text-gray-950">Popular services</h2>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {SERVICES.map((sv) => (
+              <Link
+                key={sv.slug}
+                href={`/abuja/${sv.slug}`}
+                className="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:border-[#25D366]/60"
+              >
+                {sv.name}
+              </Link>
+            ))}
+            <Link href="/guides" className="rounded-full px-4 py-2 text-sm font-semibold text-[#014342] underline">
+              Price guides
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <section className="bg-gray-50 px-4 py-12">
         <div className="container max-w-4xl">

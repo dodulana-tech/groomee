@@ -29,6 +29,19 @@ export interface SeoArea {
   city: CitySlug;
   nearby: string[];
   blurb: string;
+  /** Local detail for live-city areas; feeds the service-in-area pages. */
+  local?: AreaLocal;
+}
+
+export interface AreaLocal {
+  /** Well-known places people use to describe where they are. */
+  landmarks: string[];
+  /** What homes and buildings are like here, as it affects a home visit. */
+  setting: string;
+  /** Practical note for the visit (gates, parking, offices). */
+  access: string;
+  /** What people here tend to book, and when. */
+  demand: string;
 }
 
 export const CITY_NAME: Record<CitySlug, string> = { lagos: "Lagos", abuja: "Abuja" };
@@ -338,14 +351,146 @@ export const AREAS: SeoArea[] = [
   { slug: "yaba", name: "Yaba", city: "lagos", nearby: ["Sabo", "Akoka", "Onike", "Ebute Metta"], blurb: "Student-friendly and professional services across Yaba, with quick barbing and nails slots." },
   { slug: "gbagada", name: "Gbagada", city: "lagos", nearby: ["Gbagada Phase 1", "Gbagada Phase 2", "Ifako", "Anthony"], blurb: "Home visits across Gbagada and nearby, convenient for both Island and Mainland commuters." },
   { slug: "ajah", name: "Ajah", city: "lagos", nearby: ["Abraham Adesanya", "Sangotedo", "Badore", "Thomas Estate"], blurb: "Coverage along the Lekki-Epe axis around Ajah, so you don't have to battle traffic into Lekki." },
-  { slug: "wuse", name: "Wuse", city: "abuja", nearby: ["Wuse 2", "Zone 4", "Zone 6"], blurb: "Home and office visits across Wuse, booked by our team on WhatsApp." },
-  { slug: "maitama", name: "Maitama", city: "abuja", nearby: ["Maitama District"], blurb: "Discreet home visits in Maitama for event makeup, braids and grooming." },
-  { slug: "asokoro", name: "Asokoro", city: "abuja", nearby: ["Asokoro", "Guzape"], blurb: "Home visits across Asokoro, including estates with gate access." },
-  { slug: "garki", name: "Garki", city: "abuja", nearby: ["Area 11", "Garki 2", "Area 1"], blurb: "Pros serving Garki homes and offices, booked over WhatsApp." },
-  { slug: "jabi", name: "Jabi", city: "abuja", nearby: ["Jabi Lake", "Utako"], blurb: "Home visits around Jabi for hair, makeup and nails." },
-  { slug: "gudu", name: "Gudu", city: "abuja", nearby: ["Apo", "Gudu"], blurb: "Coverage around Gudu and Apo for home beauty services." },
-  { slug: "gwarinpa", name: "Gwarinpa", city: "abuja", nearby: ["Gwarinpa Estate", "Life Camp"], blurb: "Home visits across Gwarinpa and Life Camp." },
-  { slug: "utako", name: "Utako", city: "abuja", nearby: ["Utako", "Jabi"], blurb: "Home and office visits around Utako." },
+  {
+    slug: "wuse", name: "Wuse", city: "abuja", nearby: ["Wuse 2", "Zone 4", "Zone 5", "Zone 6"],
+    blurb: "Home and office visits across Wuse, booked by our team on WhatsApp.",
+    local: {
+      landmarks: ["Banex Plaza", "Aminu Kano Crescent", "Wuse Market", "Berger Junction"],
+      setting: "Wuse mixes apartments, serviced flats and busy offices, so a lot of bookings here are in a flat or at work.",
+      access: "For flats, share the block and flat number. For office visits, tell us if your pro needs to be signed in at reception.",
+      demand: "Lunchtime nails and barbing on weekdays, and makeup before evening events around Wuse 2.",
+    },
+  },
+  {
+    slug: "maitama", name: "Maitama", city: "abuja", nearby: ["Maitama District", "Maitama Extension"],
+    blurb: "Discreet home visits in Maitama for event makeup, braids and grooming.",
+    local: {
+      landmarks: ["Transcorp Hilton", "Ministers' Hill", "IBB Way", "Maitama Amusement Park"],
+      setting: "Maitama is mostly large homes and embassies, plus hotel guests getting ready for events.",
+      access: "Many homes have gatemen or security. Give us the name the gate should expect and your pro will wait to be let in.",
+      demand: "Event and bridal makeup, and visitors staying in hotels who want hair or makeup in their room.",
+    },
+  },
+  {
+    slug: "asokoro", name: "Asokoro", city: "abuja", nearby: ["Asokoro Extension", "Guzape"],
+    blurb: "Home visits across Asokoro, including estates with gate access.",
+    local: {
+      landmarks: ["Asokoro District Hospital", "Yakubu Gowon Crescent", "Asokoro Extension"],
+      setting: "Asokoro has many secured homes and official residences with gate checks.",
+      access: "Send the full address and any security instructions when you book. Your pro carries ID and arrives a little early to clear the gate.",
+      demand: "Weekend braids and makeup for family events, and regular at-home grooming for busy households.",
+    },
+  },
+  {
+    slug: "garki", name: "Garki", city: "abuja", nearby: ["Area 1", "Area 3", "Area 11", "Garki 2"],
+    blurb: "Pros serving Garki homes and offices, booked over WhatsApp.",
+    local: {
+      landmarks: ["Garki International Market", "Area 11 Shopping Plaza", "Area 1 roundabout"],
+      setting: "Garki has older family homes, newer flats and plenty of offices across the Areas.",
+      access: "Tell us your Area number (Area 1, 3, 7, 11 and so on) and the nearest landmark; it saves your pro time.",
+      demand: "Braids and natural hair styling at home, and quick barbing for families.",
+    },
+  },
+  {
+    slug: "jabi", name: "Jabi", city: "abuja", nearby: ["Jabi Lake", "Utako", "Wuye"],
+    blurb: "Home visits around Jabi for hair, makeup and nails.",
+    local: {
+      landmarks: ["Jabi Lake Mall", "Jabi Lake", "Jabi Motor Park"],
+      setting: "Jabi is mostly apartments and estates close to the lake, with young professionals and families.",
+      access: "For estates, add the estate name and house number; for apartments, the block and floor.",
+      demand: "Evening and weekend nails and lashes, and makeup before outings around the lake.",
+    },
+  },
+  {
+    slug: "gudu", name: "Gudu", city: "abuja", nearby: ["Apo", "Gudu District"],
+    blurb: "Coverage around Gudu and Apo for home beauty services.",
+    local: {
+      landmarks: ["Gudu Market", "Apo Bridge", "Gudu Cemetery Road"],
+      setting: "Gudu is a mix of estates and family homes between the city centre and Apo.",
+      access: "Estate names help a lot here. Share the estate and house number and a landmark if the street is new.",
+      demand: "Braids and natural hair at home for the family, especially on Saturdays.",
+    },
+  },
+  {
+    slug: "gwarinpa", name: "Gwarinpa", city: "abuja", nearby: ["Gwarinpa Estate", "Life Camp", "Kado"],
+    blurb: "Home visits across Gwarinpa and Life Camp.",
+    local: {
+      landmarks: ["1st Avenue", "3rd Avenue", "Gwarinpa Estate", "Charly Boy Bus Stop"],
+      setting: "Gwarinpa is one of the largest housing estates in Nigeria, laid out in avenues and closes, with lots of families.",
+      access: "Give your avenue, close and house number; Gwarinpa is big and that is how pros find you fastest.",
+      demand: "Braids for mothers and children, barbing at home and Saturday makeup for owambe.",
+    },
+  },
+  {
+    slug: "utako", name: "Utako", city: "abuja", nearby: ["Utako District", "Jabi", "Wuye"],
+    blurb: "Home and office visits around Utako.",
+    local: {
+      landmarks: ["Utako Market", "Obafemi Awolowo Way", "Utako Motor Park"],
+      setting: "Utako is busy with offices and shops, with apartments on the quieter streets.",
+      access: "Office visits work well here; tell us the building and floor, and whether there is a private room.",
+      demand: "Weekday barbing and nails near work, and evening makeup.",
+    },
+  },
+  {
+    slug: "life-camp", name: "Life Camp", city: "abuja", nearby: ["Gwarinpa", "Jabi", "Kafe"],
+    blurb: "Home visits across Life Camp estates and nearby streets.",
+    local: {
+      landmarks: ["Life Camp roundabout", "Gishiri", "Living Faith Church Life Camp"],
+      setting: "Life Camp is mostly gated estates and family homes between Gwarinpa and Jabi.",
+      access: "Share your estate name and house number; most estates ask for the visitor's name at the gate.",
+      demand: "Braids and natural hair at home, plus nails and lashes on weekends.",
+    },
+  },
+  {
+    slug: "guzape", name: "Guzape", city: "abuja", nearby: ["Asokoro", "Guzape Hills"],
+    blurb: "Home visits in Guzape's newer estates and hillside homes.",
+    local: {
+      landmarks: ["Guzape Hills", "Guzape District", "Asokoro boundary"],
+      setting: "Guzape is a newer, hilly district of private homes and estates, some on streets maps don't show well yet.",
+      access: "Send a location pin on WhatsApp with your booking; it saves a lot of time on new roads.",
+      demand: "Event makeup and bridal prep at home, and regular nails and grooming.",
+    },
+  },
+  {
+    slug: "katampe", name: "Katampe", city: "abuja", nearby: ["Katampe Extension", "Mabushi", "Jahi"],
+    blurb: "Home visits in Katampe, Katampe Extension and Mabushi.",
+    local: {
+      landmarks: ["Katampe Hill", "Katampe Extension", "Mabushi"],
+      setting: "Katampe has newer estates and large private homes, many still being built around them.",
+      access: "Share a location pin and the estate name; some streets here are not yet on maps.",
+      demand: "Makeup and hair for events, and at-home grooming for busy households.",
+    },
+  },
+  {
+    slug: "apo", name: "Apo", city: "abuja", nearby: ["Apo Legislative Quarters", "Apo Resettlement", "Gudu"],
+    blurb: "Home visits across Apo, the Legislative Quarters and nearby estates.",
+    local: {
+      landmarks: ["Apo Legislative Quarters", "Apo Mechanic Village", "Apo Resettlement"],
+      setting: "Apo has estates, official quarters and family homes, south of the city centre.",
+      access: "Tell us whether you're in the Legislative Quarters, an estate or Resettlement, plus your house number.",
+      demand: "Weekend braids and makeup, and barbing at home for the family.",
+    },
+  },
+  {
+    slug: "wuye", name: "Wuye", city: "abuja", nearby: ["Utako", "Jabi", "Wuse"],
+    blurb: "Home visits across Wuye, close to Utako and Jabi.",
+    local: {
+      landmarks: ["Wuye Market", "Wuye District", "Ring Road"],
+      setting: "Wuye is a mix of apartments and family homes close to the city's busy middle.",
+      access: "Share your street and house or flat number and a nearby landmark.",
+      demand: "Braids and nails at home, and quick barbing during the week.",
+    },
+  },
+  {
+    slug: "central-area", name: "Central Area", city: "abuja", nearby: ["Central Business District", "Three Arms Zone"],
+    blurb: "Office, hotel and apartment visits across Abuja's Central Business District.",
+    local: {
+      landmarks: ["National Mosque", "National Christian Centre", "Federal Secretariat", "Millennium Park"],
+      setting: "The Central Area is mainly offices, hotels and serviced apartments rather than family homes.",
+      access: "For hotels and offices, tell us the building, room or floor, and whether your pro needs to be signed in.",
+      demand: "Quick grooming and nails for people working in the CBD, and makeup for visitors staying nearby.",
+    },
+  },
 ];
 
 /** Questions every page answers, phrased the way people ask assistants. */
