@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/lib/site";
 /**
  * Acquisition attribution: which channel brought a visitor (Google, ChatGPT,
  * Instagram, a referral link...). Edge-safe (used from middleware).
@@ -75,7 +76,11 @@ export function channelFromReferrer(referrer: string | null, ownHost: string): C
   } catch {
     return null;
   }
-  if (host === ownHost || host.endsWith("." + ownHost) || host.endsWith("onrender.com")) return null;
+  // Behind Render's proxy the request host isn't always the public domain,
+  // so check the configured site host too; our own pages are never a referrer.
+  const bare = (h: string) => h.toLowerCase().replace(/^www\./, "").split(":")[0];
+  const own = new Set([bare(ownHost), bare(SITE_HOST)]);
+  if (own.has(bare(host)) || [...own].some((o) => host.endsWith("." + o)) || host.endsWith("onrender.com")) return null;
   for (const [re, ch] of HOST_RULES) if (re.test(host)) return ch;
   return "other-site";
 }
