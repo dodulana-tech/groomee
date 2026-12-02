@@ -90,9 +90,19 @@ export async function GET(req: NextRequest) {
     console.error("[cron] demand nudges failed", err);
   }
 
+  // Morning demand-desk snapshot (once a day after 07:00 WAT).
+  let digest: unknown = null;
+  try {
+    const { maybeSendDailyDigest } = await import("@/lib/daily-digest");
+    digest = await maybeSendDailyDigest(now);
+  } catch (err) {
+    console.error("[cron] daily digest failed", err);
+  }
+
   return NextResponse.json({
     ok: true,
     demand,
+    digest,
     reviews,
     autoConfirmed: staleCompleted.length,
     savings: savingsTick,

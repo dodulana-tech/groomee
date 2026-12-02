@@ -4,8 +4,7 @@ import { whatsappGreeting, whatsappUrl } from "@/lib/whatsapp-channel";
 import { AREAS, serviceBySlug } from "@/lib/seo/content";
 import { FIRST_TOUCH_COOKIE, LAST_TOUCH_COOKIE, decodeTouch } from "@/lib/attribution";
 import { makeRef } from "@/lib/demand";
-
-const BOT_UA = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|slurp/i;
+import { tapFilter } from "@/lib/tap-filter";
 
 const param = (req: NextRequest, key: string) =>
   req.nextUrl.searchParams.get(key)?.toLowerCase().slice(0, 40) || null;
@@ -42,7 +41,8 @@ function whenLabel(when: string | null, time: string | null): string | null {
 // Log the tap (with what and where it was about), then hand off to wa.me
 // with a prefilled message the team can act on straight away.
 export async function GET(req: NextRequest) {
-  const source = (req.nextUrl.searchParams.get("src") ?? "unknown").slice(0, 40);
+  const rawSource = req.nextUrl.searchParams.get("src") ?? "";
+  const source = /^[a-z0-9-]{1,40}$/.test(rawSource) ? rawSource : "unknown";
   const citySlug = param(req, "city");
   const serviceSlug = param(req, "svc");
   const areaSlug = param(req, "area");
@@ -58,7 +58,9 @@ export async function GET(req: NextRequest) {
   const peopleN = Number(req.nextUrl.searchParams.get("n"));
   const people = Number.isInteger(peopleN) && peopleN > 1 && peopleN <= 20 ? peopleN : null;
   const place = area ? null : text(req, "place", 60);
-  const note = text(req, "note", 280);
+  const rawNote = text(req, "note", 280);
+  // Links in a booking note are almost always spam.
+  const note = rawNote && /https?:|www\.|\.(com|net|xyz|ru|io)\b/i.test(rawNote) ? null : rawNote;
   const detailLines = [
     when && `When: ${when}`,
     people && `People: ${people}`,
@@ -71,8 +73,11 @@ export async function GET(req: NextRequest) {
   const isRecruit = source === "become-a-pro";
   let ref: string | null = null;
 
-  // Link-preview fetchers (incl. WhatsApp's own) would inflate counts.
-  if (!BOT_UA.test(req.headers.get("user-agent") ?? "")) {
+  // Bots, link previews, staff, repeats and floods are never counted.
+  // Repeat taps from the same visitor reuse their open enquiry's ref.
+  const verdict = await tapFilter(req, source);
+  if (verdict.kind === "repeat") ref = isRecruit ? null : verdict.ref;
+  if (verdict.kind === "count") {
     const data = {
       source,
       city: city ? citySlug : null,
@@ -85,7 +90,7 @@ export async function GET(req: NextRequest) {
       details: [place && `Area: ${place}`, ...detailLines].filter(Boolean).join(" · ") || null,
     };
     try {
-      await db.whatsAppClick.create({ data });
+      await db.whatsAppClick.create({ data: { ...data, visitorHash: verdict.visitorHash } });
     } catch (err) {
       console.error("[wa] click log failed", err);
     }
@@ -94,7 +99,7 @@ export async function GET(req: NextRequest) {
     if (!isRecruit) {
       for (let attempt = 0; attempt < 3 && !ref; attempt++) {
         try {
-          ref = (await db.enquiry.create({ data: { ...data, ref: makeRef() }, select: { ref: true } })).ref;
+          ref = (await db.enquiry.create({ data: { ...data, ref: makeRef(), visitorHash: verdict.visitorHash }, select: { ref: true } })).ref;
         } catch (err: any) {
           if (err?.code !== "P2002") {
             console.error("[wa] enquiry log failed", err);

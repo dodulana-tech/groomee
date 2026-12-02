@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   const [taps, enquiries] = await Promise.all([
     db.whatsAppClick.findMany({
       where: { createdAt: { gte: since } },
-      select: { source: true, service: true, area: true, city: true, channel: true, landingPath: true, createdAt: true },
+      select: { source: true, service: true, area: true, city: true, channel: true, channelDetail: true, landingPath: true, createdAt: true },
     }),
     db.enquiry.findMany({
       where: { createdAt: { gte: since } },
@@ -81,6 +81,8 @@ export async function GET(req: Request) {
     byDay,
     tapsBy: {
       channel: tally(taps, (t) => t.channel ?? "unknown"),
+      // Referring host or utm_source/campaign; never personal data.
+      referrer: tally(taps, (t) => t.channelDetail),
       source: tally(taps, (t) => t.source),
       landingPath: tally(taps, (t) => t.landingPath),
       service: tally(taps, (t) => t.service),
